@@ -1,0 +1,22 @@
+package com.tarkev.ordersupport.service;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import java.time.Duration;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
+
+/** Everything about the assistant that differs between a laptop and production, checked when the service starts. */
+@Validated
+@ConfigurationProperties("assistant")
+public record AssistantProperties(
+        @NotBlank String ollamaBaseUrl,
+        @NotBlank String model,
+        @Min(4096) int numCtx,
+        @NotNull Duration modelTimeout,
+        @Min(1) @Max(3) int modelAttempts,
+        @Min(0) int historyTokenBudget,
+        @Min(1) int contextLogRequests) {
+}

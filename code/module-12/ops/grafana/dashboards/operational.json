@@ -1,0 +1,25 @@
+{
+  "uid": "assistant-operational",
+  "title": "Assistant: did it run?",
+  "time": {"from": "now-1h", "to": "now"},
+  "panels": [
+    {"type": "stat", "title": "HTTP errors", "gridPos": {"x": 0, "y": 0, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "percentunit"}},
+     "targets": [{"refId": "A", "expr": "(sum(increase(http_server_requests_seconds_count{uri=\"/conversations/{conversationId}/messages\",status!~\"2..\"}[$__range])) or vector(0)) / sum(increase(http_server_requests_seconds_count{uri=\"/conversations/{conversationId}/messages\"}[$__range]))"}]},
+    {"type": "stat", "title": "Model calls unavailable", "gridPos": {"x": 8, "y": 0, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "percentunit"}},
+     "targets": [{"refId": "A", "expr": "(sum(increase(assistant_model_calls_total{result=\"unavailable\"}[$__range])) or vector(0)) / sum(increase(assistant_model_calls_total[$__range]))"}]},
+    {"type": "stat", "title": "Routing fallbacks", "gridPos": {"x": 16, "y": 0, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "percentunit"}},
+     "targets": [{"refId": "A", "expr": "(sum(increase(assistant_routing_total{source!=\"MODEL\"}[$__range])) or vector(0)) / sum(increase(assistant_routing_total[$__range]))"}]},
+    {"type": "stat", "title": "Degraded answers (rung 2)", "gridPos": {"x": 0, "y": 5, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "percentunit"}},
+     "targets": [{"refId": "A", "expr": "(sum(increase(assistant_requests_total{outcome=\"degraded\"}[$__range])) or vector(0)) / sum(increase(assistant_requests_total[$__range]))"}]},
+    {"type": "stat", "title": "Tool errors", "gridPos": {"x": 8, "y": 5, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "percentunit"}},
+     "targets": [{"refId": "A", "expr": "(sum(increase(assistant_tool_calls_total{outcome=~\"error|outcome_unknown\"}[$__range])) or vector(0)) / sum(increase(assistant_tool_calls_total[$__range]))"}]},
+    {"type": "stat", "title": "Mean request time", "gridPos": {"x": 16, "y": 5, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "s"}},
+     "targets": [{"refId": "A", "expr": "sum(increase(assistant_request_duration_seconds_sum[$__range])) / sum(increase(assistant_request_duration_seconds_count[$__range]))"}]}
+  ]
+}

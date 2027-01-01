@@ -1,0 +1,25 @@
+{
+  "uid": "assistant-cost-latency",
+  "title": "Assistant: what does it cost, how long does it take?",
+  "time": {"from": "now-1h", "to": "now"},
+  "panels": [
+    {"type": "stat", "title": "Request time p95", "gridPos": {"x": 0, "y": 0, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "s"}},
+     "targets": [{"refId": "A", "expr": "histogram_quantile(0.95, sum by (category, le) (increase(assistant_request_duration_seconds_bucket[$__range])))"}]},
+    {"type": "stat", "title": "Largest request, prompt tokens", "gridPos": {"x": 8, "y": 0, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "none"}},
+     "targets": [{"refId": "A", "expr": "max by (category) (max_over_time(assistant_request_prompt_tokens_max[$__range]))"}]},
+    {"type": "stat", "title": "Model calls per request", "gridPos": {"x": 16, "y": 0, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "none"}},
+     "targets": [{"refId": "A", "expr": "sum by (category) (increase(assistant_model_calls_total{caller=\"model.call\"}[$__range])) / sum by (category) (increase(assistant_requests_total[$__range]))"}]},
+    {"type": "stat", "title": "Cost per 1,000 requests (USD, reference price)", "gridPos": {"x": 0, "y": 5, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "currencyUSD"}},
+     "targets": [{"refId": "A", "expr": "(0.20 * sum(increase(assistant_model_prompt_tokens_total[$__range])) + 0.80 * sum(increase(assistant_model_output_tokens_total[$__range]))) / 1e6 * 1000 / sum(increase(assistant_requests_total[$__range]))"}]},
+    {"type": "stat", "title": "Model call time p95", "gridPos": {"x": 8, "y": 5, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "s"}},
+     "targets": [{"refId": "A", "expr": "histogram_quantile(0.95, sum by (caller, prompt, le) (increase(assistant_model_duration_seconds_bucket[$__range])))"}]},
+    {"type": "stat", "title": "Requests by release", "gridPos": {"x": 16, "y": 5, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "short", "decimals": 0}},
+     "targets": [{"refId": "A", "expr": "sum by (release) (increase(assistant_requests_total[$__range]))"}]}
+  ]
+}

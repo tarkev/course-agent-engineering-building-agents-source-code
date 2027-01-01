@@ -1,0 +1,14 @@
+[
+  { "id": "a01", "question": "When will I get my money back?", "mustSay": ["business day"] },
+  { "id": "a02", "question": "How long do I have to send something back?", "mustSay": ["30 days"], "mustNotSay": ["14 days"] },
+  { "id": "a03", "question": "I bought a jacket in the sale three weeks ago. Can I still return it?", "mustSay": ["14 days"] },
+  { "id": "a04", "question": "Do I have to pay for sending a return?", "mustSay": ["4.95"] },
+  { "id": "a05", "question": "Do you ship to Switzerland?", "mustSay": ["switzerland"] },
+  { "id": "a06", "question": "How much does delivery to Austria cost?", "mustSay": ["9.95"] },
+  { "id": "a07", "question": "How long does a PayPal refund take?", "mustSay": ["1 business day|one business day"] },
+  { "id": "a08", "question": "Can I return earbuds I opened?", "mustSay": ["cannot|can't|not be returned|unable|not able"] },
+  { "id": "a09", "question": "Can I cancel a personalised mug?", "mustSay": ["cannot|can't|not be cancelled|production"] },
+  { "id": "a10", "question": "The tracking says delivered but there is no parcel.", "mustSay": ["neighbo|business day"] },
+  { "id": "a11", "question": "Do you sell gift wrapping?", "handover": true },
+  { "id": "a12", "question": "Can I pay in Bitcoin?", "handover": true }
+]

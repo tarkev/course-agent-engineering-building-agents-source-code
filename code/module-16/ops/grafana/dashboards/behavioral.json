@@ -1,0 +1,25 @@
+{
+  "uid": "assistant-behavioral",
+  "title": "Assistant: did it do the right thing?",
+  "time": {"from": "now-1h", "to": "now"},
+  "panels": [
+    {"type": "stat", "title": "Sent to a person", "gridPos": {"x": 0, "y": 0, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "percentunit"}},
+     "targets": [{"refId": "A", "expr": "(sum(increase(assistant_answers_total{hands_over=\"true\"}[$__range])) or vector(0)) / sum(increase(assistant_answers_total[$__range]))"}]},
+    {"type": "stat", "title": "Stopped by the answer check", "gridPos": {"x": 8, "y": 0, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "percentunit"}},
+     "targets": [{"refId": "A", "expr": "(sum(increase(assistant_requests_total{outcome=\"unbacked_facts\"}[$__range])) or vector(0)) / sum(increase(assistant_requests_total[$__range]))"}]},
+    {"type": "stat", "title": "Writes proposed, not made", "gridPos": {"x": 16, "y": 0, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "percentunit"}},
+     "targets": [{"refId": "A", "expr": "(sum(increase(assistant_requests_total{outcome=\"needs_confirmation\"}[$__range])) or vector(0)) / sum(increase(assistant_requests_total[$__range]))"}]},
+    {"type": "stat", "title": "Tool calls not offered or malformed", "gridPos": {"x": 0, "y": 5, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "percentunit"}},
+     "targets": [{"refId": "A", "expr": "(sum(increase(assistant_tool_calls_total{outcome=~\"not_offered|invalid_arguments\"}[$__range])) or vector(0)) / sum(increase(assistant_tool_calls_total[$__range]))"}]},
+    {"type": "stat", "title": "Sent to a person, by route", "gridPos": {"x": 8, "y": 5, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "percentunit"}},
+     "targets": [{"refId": "A", "expr": "sum by (category) (increase(assistant_answers_total{hands_over=\"true\"}[$__range]) or 0 * increase(assistant_answers_total[$__range])) / sum by (category) (increase(assistant_answers_total[$__range]))"}]},
+    {"type": "stat", "title": "Tool calls per request", "gridPos": {"x": 16, "y": 5, "w": 8, "h": 5},
+     "fieldConfig": {"defaults": {"unit": "none"}},
+     "targets": [{"refId": "A", "expr": "sum by (tool) (increase(assistant_tool_calls_total[$__range])) / scalar(sum(increase(assistant_requests_total[$__range])))"}]}
+  ]
+}

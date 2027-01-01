@@ -1,0 +1,65 @@
+# Runbook: Order Support Assistant
+
+Version 1, 6.08 (2026-10-26), from the chaos exercise (`ChaosRun`). Metrics: `:8081/actuator/prometheus`. Traces: Jaeger. A request's context: `:8081/actuator/context/{traceId}` (the last 100 requests).
+
+## How to Tell the Assistant Is Unhealthy
+
+The service answers HTTP 200 while the model is slow, hanging or down: the chaos run had no HTTP errors in any phase. Health is read from what customers get, not from errors.
+
+| Signal | Healthy | Alert when (proposed) | Means |
+| --- | --- | --- | --- |
+| `assistant_routing_total{source!="MODEL"}` | 0 | over 2 % of requests for 5 min | Classification is failing; every write is handed over |
+| `assistant_model_calls_total{result="unavailable"}` | 0 | over 5 % of calls for 5 min | The model is slow, hanging or down |
+| `assistant_requests_total{outcome="degraded"}` | 0 | over 5 % of requests for 10 min | Status questions get code-written answers |
+| Hand-overs: `assistant_requests_total{outcome=~"empty_answer|stopped|unbacked_facts|truncated"}` | under 5 % | over 15 % for 15 min | The support team's queue is growing |
+| `assistant_model_retries_total` | 0 | over 10 % of calls for 10 min | Transient model failures |
+| `assistant_request_duration_seconds` p95 | under 3 s | over 8 s for `ORDER_STATUS` for 10 min | Slow model; deadlines are close |
+| `/actuator/health` | `UP` | not `UP` for 1 min | The service itself is down |
+
+## What to Check First
+
+1. Is Ollama up and is the model loaded? `curl -s localhost:11434/api/tags`, `ollama ps`.
+2. Open one slow or handed-over request's trace. Which span holds the time (`classification`, `model.call`)? Read `model.attempts` and the `model.attempt_failed` events.
+3. Read `model.unavailable_reason`: `unreachable` means Ollama is down; `timeout` means it hangs or is overloaded; `deadline` means it is slow; `status_404` means the model name is wrong (a configuration fault, not load).
+4. A wrong answer rather than a slow one: read its context (5.06) before reading code.
+
+## What to Roll Back, and How
+
+* A release that changed prompts, tools, budgets or the model: deploy the previous release. Prompts are versioned files; never edit one in place during an incident.
+* Configuration (`assistant.*`): restore the previous values; the service refuses invalid ones at start.
+* Never roll back data. Cancellations and refunds made are real; check `refund.duplicate` before refunding anything by hand.
+
+## Who Approves What
+
+* Restart, or roll back to the previous release: the engineer on call.
+* Change a budget, deadline, timeout or retry count: the assistant's owner, with a `RouteProfile` measurement (`docs/budgets.md`).
+* Take the model out of service (every request to rung 2 or a person): the engineer on call and the support lead, because the team receives every write.
+* The refund policy and its auto-approval limit: the product owner.
+
+## Known Behaviour Under Failure (ChaosRun, 2026-10-26)
+
+| Phase | What the customers got | Time |
+| --- | --- | --- |
+| Model slow (3 s per response) | Status questions: rung 2; writes and other questions: answered | Up to 12.3 s |
+| Model hanging | Status questions naming an order: rung 2; everything else: a person | 12.1 s, at the deadline |
+| Model down | As hanging | 0.55 s |
+| Recovered | As healthy, at once | 2.2 s median |
+
+## Returns (8.07)
+
+* A return: `GET :8080/returns/return-<orderId>`; its history: `temporal workflow show -w return-<orderId>`, or the Temporal UI (port 8233 locally).
+* `returns_inspection_refused_total` and the log line `inspection refused` (case, inspector, reason): inspectors deciding too early or without notes.
+* Temporal down: the service runs, logs `Temporal unreachable` every 10 s, and hands return requests over. Nothing is lost. `ASSISTANT_RETURNS_ENABLED=false` turns the flow off; the model may then say a return was "initiated" (8.01), so tell the support team.
+* A refund activity at `attempt 2` or later (history, or `activity.outcome` on the `refund` span): a worker died mid-refund. Read `build/refund-requests.jsonl` (or the shop's refund store) for the order before doing anything; `already_requested` on the retry means the key held. Never refund by hand from the history alone.
+
+## Conversation Store (9.02)
+
+* Alert: `conversation_store_unavailable_total` rising for 5 minutes. No message can be answered: the backend gets 503 with `Retry-After: 30`.
+* Check: `docker compose ps postgres`, then the service log for `conversation store unavailable` and `HikariPool` errors. The pool reconnects by itself; restarting the service does not help.
+* After recovery: messages answered during the outage may lack their turn in history (a write before a failed save); the customer's next message may need the order number again.
+
+## Policy Answers (9.10)
+
+* Before any change to `policies/`, the prompt, the cut or a model: run `RetrievalEval` and `PolicyAnswerEval`; compare with the ledger's last `eval:retrieval` and `eval:policy-answers` rows.
+* Signals: `policy index not refreshed` in the log after a deploy (the old policies are answered); a rising share of `assistant.outcome` = `unbacked_facts` on policy questions (a document or the model changed).
+* A wrong policy answer: open its trace; read `retrieval.results` and `policy.sections`, then `assistant.unbacked_facts`, then the first chunk's text alone, and only then the model's reading (the table in 9.10).

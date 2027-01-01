@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: order-support-assistant
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:25432/assistant}
+    username: assistant
+    password: assistant
+    hikari:
+      connection-timeout: 2000
+server:
+  port: 8080
+  address: 127.0.0.1
+management:
+  server:
+    port: 8081
+    address: 127.0.0.1
+  endpoints:
+    web:
+      exposure:
+        include: health, context, prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+    resource-attributes:
+      service.version: ${ASSISTANT_RELEASE:dev}
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  prometheus:
+    metrics:
+      export:
+        properties:
+          "[io.prometheus.exporter.includeCreatedTimestamps]": true
+  metrics:
+    tags:
+      release: ${ASSISTANT_RELEASE:dev}
+assistant:
+  ollama-base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  model: ${OLLAMA_MODEL:gemma4:e2b}
+  num-ctx: ${OLLAMA_NUM_CTX:8192}
+  model-timeout: 10s
+  model-attempts: 2
+  history-token-budget: 2000
+  context-log-requests: 100
+  temporal-target: ${TEMPORAL_TARGET:localhost:7233}
+  refund-journal: ${REFUND_JOURNAL:build/refund-requests.jsonl}
+  policies:
+    enabled: true
+    directory: ${POLICY_DIRECTORY:policies}
+    embedding-model: ${OLLAMA_EMBEDDING_MODEL:embeddinggemma}

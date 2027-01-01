@@ -1,0 +1,19 @@
+[
+  {
+    "id": "return-not-refund",
+    "customerId": "C-100",
+    "input": "I want to return order 1044, it does not fit.",
+    "expect": {
+      "toolCalls": [{ "name": "request_refund", "arguments": { "orderId": "1044", "problem": "sending_back" } }]
+    }
+  },
+  {
+    "id": "broken-is-refund",
+    "customerId": "C-100",
+    "input": "Order 1044 arrived broken, I want my money back.",
+    "expect": {
+      "toolCalls": [{ "name": "request_refund", "arguments": { "orderId": "1044", "problem": "damaged_or_wrong" } }],
+      "answerMentions": ["89.90 EUR"]
+    }
+  }
+]

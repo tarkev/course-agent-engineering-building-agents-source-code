@@ -1,0 +1,9 @@
+assistant:
+  returns:
+    enabled: false
+  refund-journal: ""
+  policies:
+    enabled: false
+spring:
+  datasource:
+    url: jdbc:tc:pgvector:0.8.1-pg17:///assistant

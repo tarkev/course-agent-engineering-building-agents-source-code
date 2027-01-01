@@ -1,0 +1,69 @@
+groups:
+  - name: assistant-slis
+    rules:
+      - record: sli:routing_fallback:ratio_rate5m
+        expr: (sum(rate(assistant_routing_total{source!="MODEL"}[5m])) or vector(0)) / sum(rate(assistant_routing_total[5m]))
+      - record: sli:slow_requests:ratio_rate5m
+        expr: 1 - sum(rate(assistant_request_duration_seconds_bucket{le="5.0"}[5m])) / sum(rate(assistant_request_duration_seconds_count[5m]))
+      - record: sli:hand_overs:ratio_rate5m
+        expr: (sum(rate(assistant_answers_total{hands_over="true"}[5m])) or vector(0)) / sum(rate(assistant_answers_total[5m]))
+      - record: sli:routing_fallback:ratio_rate30m
+        expr: (sum(rate(assistant_routing_total{source!="MODEL"}[30m])) or vector(0)) / sum(rate(assistant_routing_total[30m]))
+      - record: sli:slow_requests:ratio_rate30m
+        expr: 1 - sum(rate(assistant_request_duration_seconds_bucket{le="5.0"}[30m])) / sum(rate(assistant_request_duration_seconds_count[30m]))
+      - record: sli:hand_overs:ratio_rate30m
+        expr: (sum(rate(assistant_answers_total{hands_over="true"}[30m])) or vector(0)) / sum(rate(assistant_answers_total[30m]))
+      - record: sli:routing_fallback:ratio_rate1h
+        expr: (sum(rate(assistant_routing_total{source!="MODEL"}[1h])) or vector(0)) / sum(rate(assistant_routing_total[1h]))
+      - record: sli:slow_requests:ratio_rate1h
+        expr: 1 - sum(rate(assistant_request_duration_seconds_bucket{le="5.0"}[1h])) / sum(rate(assistant_request_duration_seconds_count[1h]))
+      - record: sli:hand_overs:ratio_rate1h
+        expr: (sum(rate(assistant_answers_total{hands_over="true"}[1h])) or vector(0)) / sum(rate(assistant_answers_total[1h]))
+      - record: sli:routing_fallback:ratio_rate6h
+        expr: (sum(rate(assistant_routing_total{source!="MODEL"}[6h])) or vector(0)) / sum(rate(assistant_routing_total[6h]))
+      - record: sli:slow_requests:ratio_rate6h
+        expr: 1 - sum(rate(assistant_request_duration_seconds_bucket{le="5.0"}[6h])) / sum(rate(assistant_request_duration_seconds_count[6h]))
+      - record: sli:hand_overs:ratio_rate6h
+        expr: (sum(rate(assistant_answers_total{hands_over="true"}[6h])) or vector(0)) / sum(rate(assistant_answers_total[6h]))
+      - record: sli:refused_tool_calls:ratio_rate30m
+        expr: (sum(rate(assistant_tool_calls_total{outcome=~"not_offered|invalid_arguments"}[30m])) or vector(0)) / sum(rate(assistant_tool_calls_total[30m]))
+      - record: sli:requests:increase1h
+        expr: sum(increase(assistant_answers_total[1h]))
+
+  - name: assistant-slo-alerts
+    rules:
+      - alert: AssistantRoutingFallbackFastBurn
+        expr: sli:routing_fallback:ratio_rate1h > 14.4 * 0.01 and sli:routing_fallback:ratio_rate5m > 14.4 * 0.01 and sli:requests:increase1h >= 20
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: "Routing by the model failing: 2 % of the 28-day budget in an hour (runbook: Routing fallback)"
+      - alert: AssistantRoutingFallbackSlowBurn
+        expr: sli:routing_fallback:ratio_rate6h > 6 * 0.01 and sli:routing_fallback:ratio_rate30m > 6 * 0.01 and sli:requests:increase1h >= 20
+        for: 15m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Routing by the model failing: 5 % of the 28-day budget in six hours"
+      - alert: AssistantSlowRequestsFastBurn
+        expr: sli:slow_requests:ratio_rate1h > 14.4 * 0.05 and sli:slow_requests:ratio_rate5m > 14.4 * 0.05 and sli:requests:increase1h >= 20
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: "Most requests over 5 s (runbook: Slow requests)"
+      - alert: AssistantHandOversBurn
+        expr: sli:hand_overs:ratio_rate6h > 1.5 * 0.15 and sli:hand_overs:ratio_rate30m > 1.5 * 0.15 and sli:requests:increase1h >= 20
+        for: 30m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Answers sending customers to a person above budget (runbook: Hand-overs)"
+      - alert: AssistantRefusedToolCalls
+        expr: sli:refused_tool_calls:ratio_rate30m > 0.05 and sli:requests:increase1h >= 20
+        for: 15m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "The model asks for tools it was not given (runbook: Refused tool calls)"

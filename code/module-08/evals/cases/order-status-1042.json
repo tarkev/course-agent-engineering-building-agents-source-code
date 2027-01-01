@@ -1,0 +1,9 @@
+{
+  "id": "order-status-1042",
+  "customerId": "C-100",
+  "input": "Where is my order 1042?",
+  "expect": {
+    "toolCalls": [{ "name": "get_order_status", "arguments": { "orderId": "1042" } }],
+    "answerMentions": ["shipped", "2026-10-27"]
+  }
+}

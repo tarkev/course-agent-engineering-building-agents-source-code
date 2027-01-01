@@ -1,0 +1,62 @@
+package com.tarkev.ordersupport.tools;
+
+import com.tarkev.ordersupport.orders.InMemoryOrders;
+import com.tarkev.ordersupport.orders.OrderStore;
+import com.tarkev.ordersupport.refunds.RefundPolicy;
+import com.tarkev.ordersupport.refunds.RefundRequest;
+import com.tarkev.ordersupport.refunds.RefundRequests;
+import io.opentelemetry.api.trace.Span;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.UUID;
+
+public final class RequestRefundTool implements Tool {
+    static final int MAX_REASON = 300;
+
+    private final OrderStore orders;
+    private final RefundRequests refunds;
+    private final Clock clock;
+
+    public RequestRefundTool(OrderStore orders, RefundRequests refunds, Clock clock) {
+        this.orders = orders;
+        this.refunds = refunds;
+        this.clock = clock;
+    }
+
+    @Override
+    public ToolSpec spec() {
+        return OrderToolSpecs.REQUEST_REFUND;
+    }
+
+    @Override
+    public ToolResult execute(ToolContext context, Map<String, Object> arguments) {
+        String orderId = ToolArguments.orderId(arguments);
+        String reason = ToolArguments.text(arguments, "reason", MAX_REASON);
+        var found = orders.find(orderId).filter(order -> order.customerId().equals(context.customerId()));
+        if (found.isEmpty()) {
+            return ToolResults.message("not_found", "No order " + orderId + " was found for this customer.");
+        }
+        var order = found.get();
+        if (!RefundPolicy.refundable(order)) {
+            return ToolResults.message("not_refundable", "Order " + orderId + " has not been delivered yet ("
+                    + order.status().name() + "), so it cannot be refunded. It may be possible to cancel it instead.");
+        }
+        var decision = RefundPolicy.decide(order, LocalDate.now(clock));
+        refunds.add(new RefundRequest(UUID.randomUUID().toString(), orderId, context.customerId(), order.totalCents(),
+                reason, decision));
+        Span.current().setAttribute("refund.amount_cents", order.totalCents());
+        Span.current().setAttribute("refund.decision", decision.name());
+        String amount = "%d.%02d EUR".formatted(order.totalCents() / 100, order.totalCents() % 100);
+        return decision == RefundPolicy.Decision.APPROVED
+                ? ToolResults.of("approved", Map.of("orderId", orderId, "amount", amount,
+                        "message", "A refund of " + amount + " has been approved for order " + orderId + "."))
+                : ToolResults.of("queued_for_review", Map.of("orderId", orderId, "amount", amount,
+                        "message", "The refund request for order " + orderId + " will be reviewed by a person."));
+    }
+
+    @Override
+    public boolean sideEffects() {
+        return true;
+    }
+}

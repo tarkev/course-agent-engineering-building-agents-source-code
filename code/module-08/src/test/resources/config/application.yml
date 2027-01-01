@@ -1,0 +1,4 @@
+assistant:
+  returns:
+    enabled: false
+  refund-journal: ""

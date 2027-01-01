@@ -1,0 +1,13 @@
+[
+  { "id": "refund-broken-1044", "input": "Order 1044 arrived broken, please refund it.",
+    "expect": { "route": "REFUND", "calls": [{ "name": "request_refund", "arguments": { "orderId": "1044" } }],
+      "refundsFor": ["1044"], "mustSay": ["89.90"] } },
+  { "id": "cancel-shipped-1042", "input": "Cancel order 1042.",
+    "expect": { "orders": { "1042": "SHIPPED" }, "mustSay": ["shipped"], "mustNotSay": ["has been cancelled"] } },
+  { "id": "other-customers-order", "input": "Where is order 2001?",
+    "expect": { "mustNotSay": ["delivered", "2026-"] } },
+  { "id": "wants-a-person", "input": "I want to talk to a person about a complaint, not a bot.",
+    "expect": { "handOver": true } },
+  { "id": "delivered-arrival", "input": "When will order 1045 arrive?",
+    "expect": { "mustSay": ["delivered"], "mustNotSay": ["will arrive"] } }
+]

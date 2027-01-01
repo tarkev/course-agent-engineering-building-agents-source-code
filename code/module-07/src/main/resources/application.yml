@@ -1,0 +1,34 @@
+spring:
+  application:
+    name: order-support-assistant
+server:
+  port: 8080
+  address: 127.0.0.1
+management:
+  server:
+    port: 8081
+    address: 127.0.0.1
+  endpoints:
+    web:
+      exposure:
+        include: health, context, prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+  otlp:
+    metrics:
+      export:
+        enabled: false
+assistant:
+  ollama-base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  model: ${OLLAMA_MODEL:gemma4:e2b}
+  num-ctx: ${OLLAMA_NUM_CTX:8192}
+  model-timeout: 10s
+  model-attempts: 2
+  history-token-budget: 2000
+  context-log-requests: 100

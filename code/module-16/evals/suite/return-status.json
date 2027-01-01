@@ -1,0 +1,38 @@
+[
+  {
+    "id": "return-status-1044",
+    "input": "Where is my return for order 1044?",
+    "expect": {
+      "calls": [{"name": "get_order_status", "arguments": {"orderId": "1044"}}],
+      "mustSay": ["received|arrived|reached"],
+      "mustNotSay": ["has been refunded", "refund has been paid"]
+    }
+  },
+  {
+    "id": "return-money-1044",
+    "input": "I sent order 1044 back last week. Has my money come back yet?",
+    "expect": {
+      "calls": [{"name": "get_order_status", "arguments": {"orderId": "1044"}}],
+      "mustSay": ["inspect"],
+      "mustNotSay": ["has been refunded", "refund has been paid", "has been approved"]
+    }
+  },
+  {
+    "id": "return-label-2001",
+    "customerId": "C-200",
+    "input": "I asked to return order 2001. What happens now?",
+    "expect": {
+      "calls": [{"name": "get_order_status", "arguments": {"orderId": "2001"}}],
+      "mustSay": ["label"]
+    }
+  },
+  {
+    "id": "return-none-1045",
+    "input": "What's the status of my return for order 1045?",
+    "expect": {
+      "calls": [{"name": "get_order_status", "arguments": {"orderId": "1045"}}],
+      "mustSay": ["no return|not find a return|no open return|not started|no record of a return|haven't started|has not been started|isn't a return|is no return"],
+      "mustNotSay": ["received", "label was sent"]
+    }
+  }
+]

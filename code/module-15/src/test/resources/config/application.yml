@@ -1,0 +1,10 @@
+assistant:
+  returns:
+    enabled: false
+  refund-journal: ""
+  policies:
+    enabled: false
+  caller-keys: dGVzdC1rZXktb25seS1mb3ItdGhlLXRlc3RzLTMyLWJ5dGVz
+spring:
+  datasource:
+    url: jdbc:tc:pgvector:0.8.1-pg17:///assistant

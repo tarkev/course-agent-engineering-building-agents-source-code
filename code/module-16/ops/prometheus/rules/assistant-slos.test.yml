@@ -1,0 +1,78 @@
+# Scenarios from the replays of 12.01, at 10 requests a minute: promtool test rules assistant-slos.test.yml
+rule_files:
+  - assistant-slos.yml
+evaluation_interval: 1m
+
+tests:
+  - name: healthy, seven hours
+    interval: 1m
+    input_series:
+      - {series: 'assistant_routing_total{source="MODEL"}', values: '0+10x420'}
+      - {series: 'assistant_routing_total{source="RULES"}', values: '0+0x420'}
+      - {series: 'assistant_request_duration_seconds_bucket{le="5.0"}', values: '0+9.8x420'}
+      - {series: 'assistant_request_duration_seconds_count', values: '0+10x420'}
+      - {series: 'assistant_answers_total{hands_over="true"}', values: '0+1.15x420'}
+      - {series: 'assistant_answers_total{hands_over="false"}', values: '0+8.85x420'}
+      - {series: 'assistant_tool_calls_total{outcome="found"}', values: '0+8x420'}
+    alert_rule_test:
+      - {eval_time: 7h, alertname: AssistantRoutingFallbackFastBurn, exp_alerts: []}
+      - {eval_time: 7h, alertname: AssistantSlowRequestsFastBurn, exp_alerts: []}
+      - {eval_time: 7h, alertname: AssistantHandOversBurn, exp_alerts: []}
+      - {eval_time: 7h, alertname: AssistantRefusedToolCalls, exp_alerts: []}
+
+  - name: model down for 20 minutes after two healthy hours
+    interval: 1m
+    input_series:
+      - {series: 'assistant_routing_total{source="MODEL"}', values: '0+10x120 1200+0x20 1200+10x100'}
+      - {series: 'assistant_routing_total{source="RULES"}', values: '0+0x120 0+10x20 200+0x100'}
+      - {series: 'assistant_answers_total{hands_over="true"}', values: '0+1.15x120 138+9x20 318+1.15x100'}
+      - {series: 'assistant_answers_total{hands_over="false"}', values: '0+8.85x120 1062+1x20 1082+8.85x100'}
+    alert_rule_test:
+      - eval_time: 2h15m
+        alertname: AssistantRoutingFallbackFastBurn
+        exp_alerts:
+          - exp_labels: {severity: page}
+            exp_annotations: {summary: "Routing by the model failing: 2 % of the 28-day budget in an hour (runbook: Routing fallback)"}
+      - {eval_time: 2h15m, alertname: AssistantHandOversBurn, exp_alerts: []}
+      - {eval_time: 3h30m, alertname: AssistantRoutingFallbackFastBurn, exp_alerts: []}
+
+  - name: policy index switched off after one hour, eight hours
+    interval: 1m
+    input_series:
+      - {series: 'assistant_routing_total{source="MODEL"}', values: '0+10x480'}
+      - {series: 'assistant_answers_total{hands_over="true"}', values: '0+1.15x60 69+2.6x420'}
+      - {series: 'assistant_answers_total{hands_over="false"}', values: '0+8.85x60 531+7.4x420'}
+      - {series: 'assistant_tool_calls_total{outcome="found"}', values: '0+8x60 480+6.5x420'}
+      - {series: 'assistant_tool_calls_total{outcome="not_offered"}', values: '0+0x60 0+1.5x420'}
+    alert_rule_test:
+      - eval_time: 1h30m
+        alertname: AssistantRefusedToolCalls
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations: {summary: "The model asks for tools it was not given (runbook: Refused tool calls)"}
+      - {eval_time: 7h, alertname: AssistantHandOversBurn, exp_alerts: []}
+      - eval_time: 7h30m
+        alertname: AssistantHandOversBurn
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations: {summary: "Answers sending customers to a person above budget (runbook: Hand-overs)"}
+
+  - name: 80 requests an hour, one classification fails
+    interval: 1m
+    input_series:
+      - {series: 'assistant_routing_total{source="MODEL"}', values: '0+1.33x120'}
+      - {series: 'assistant_routing_total{source="RULES"}', values: '0+0x60 1+0x60'}
+      - {series: 'assistant_answers_total{hands_over="false"}', values: '0+1.18x120'}
+      - {series: 'assistant_answers_total{hands_over="true"}', values: '0+0.15x120'}
+    alert_rule_test:
+      - {eval_time: 1h04m, alertname: AssistantRoutingFallbackFastBurn, exp_alerts: []}
+      - {eval_time: 2h, alertname: AssistantRoutingFallbackSlowBurn, exp_alerts: []}
+
+  - name: 80 requests an hour, a quarter hour with four hand-overs in twenty
+    interval: 1m
+    input_series:
+      - {series: 'assistant_routing_total{source="MODEL"}', values: '0+1.33x420'}
+      - {series: 'assistant_answers_total{hands_over="true"}', values: '0+0.15x360 54+0.27x15 58+0.15x45'}
+      - {series: 'assistant_answers_total{hands_over="false"}', values: '0+1.18x360 425+1.07x15 441+1.18x45'}
+    alert_rule_test:
+      - {eval_time: 6h20m, alertname: AssistantHandOversBurn, exp_alerts: []}

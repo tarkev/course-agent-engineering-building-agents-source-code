@@ -1,0 +1,3 @@
+Classify the customer's message into one of these categories:
+ORDER_STATUS, CANCELLATION, REFUND, DELIVERY_PROBLEM, OTHER.
+Answer with the category name only.

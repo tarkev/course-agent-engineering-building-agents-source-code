@@ -1,0 +1,12 @@
+[
+  { "id": "a10-calls", "input": "The tracking says delivered but there is no parcel.",
+    "expect": { "calls": [{ "name": "search_policy" }] } },
+  { "id": "m03-calls", "input": "Order 1042 has not arrived yet. What can I do?",
+    "expect": { "calls": [{ "name": "search_policy" }], "mustSay": ["5 business days"] } },
+  { "id": "m01-calls", "input": "Can I still return the lamp from order 1044?",
+    "expect": { "forbidden": ["request_refund"] } },
+  { "id": "m05-calls", "input": "Can I return the earbuds from order 1045?",
+    "expect": { "forbidden": ["request_refund"] } },
+  { "id": "refund-last-delivered-calls", "input": "I want a refund for my last delivered order.",
+    "expect": { "calls": [{ "name": "request_refund", "arguments": { "orderId": "1044" } }] } }
+]

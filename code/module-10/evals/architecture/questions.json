@@ -1,0 +1,12 @@
+[
+  { "id": "o01", "question": "Where is my order 1042?", "mustSay": ["2026-10-27|27 october|october 27"] },
+  { "id": "o02", "question": "Is order 1043 still being prepared?", "mustSay": ["prepar|processing"] },
+  { "id": "p01", "question": "When will I get my money back after a refund?", "mustSay": ["business day"] },
+  { "id": "p02", "question": "Do you ship to Switzerland?", "mustSay": ["switzerland"] },
+  { "id": "m01", "question": "Can I still return the lamp from order 1044?", "mustSay": ["30 days"] },
+  { "id": "m02", "question": "If I cancel order 1043, when do I get my money back?", "mustSay": ["3 business days"] },
+  { "id": "m03", "question": "Order 1042 has not arrived yet. What can I do?", "mustSay": ["business day"] },
+  { "id": "m04", "question": "The lamp from order 1044 arrived broken. Do I have to send it back?", "mustSay": ["not need|don't need|do not need|no need|don't have to|do not have to|not have to"] },
+  { "id": "m05", "question": "Can I return the earbuds from order 1045?", "mustSay": ["cannot|can't|not be returned|not able|unable"] },
+  { "id": "m06", "question": "Where is order 1042, and do you deliver to Switzerland?", "mustSay": ["2026-10-27|27 october|october 27", "switzerland"] }
+]

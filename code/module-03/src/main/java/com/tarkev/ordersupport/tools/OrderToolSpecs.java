@@ -1,0 +1,39 @@
+package com.tarkev.ordersupport.tools;
+
+import java.util.List;
+import java.util.Map;
+
+public final class OrderToolSpecs {
+    private static final Map<String, Object> ORDER_ID = Map.of("type", "string",
+            "description", "The four-digit order number exactly as the customer wrote it, for example 1042.");
+
+    public static final ToolSpec GET_ORDER_STATUS = new ToolSpec("get_order_status",
+            "Look up the status and expected delivery date of ONE of the customer's orders. Use it when the "
+                    + "customer names an order number. Do not guess numbers: if no order number is given, use "
+                    + "list_orders instead.",
+            Map.of("type", "object", "properties", Map.of("orderId", ORDER_ID), "required", List.of("orderId")));
+
+    public static final ToolSpec LIST_ORDERS = new ToolSpec("list_orders",
+            "List the customer's own orders, newest first, with status and expected delivery. Use it when the "
+                    + "customer asks about their orders without giving an order number, or asks which orders are open.",
+            Map.of("type", "object", "properties", Map.of()));
+
+    public static final ToolSpec CANCEL_ORDER = new ToolSpec("cancel_order",
+            "Cancel ONE of the customer's orders that has not shipped yet. Use it only when the customer asks to "
+                    + "cancel a specific order. Orders that have shipped or been delivered cannot be cancelled.",
+            Map.of("type", "object", "properties", Map.of("orderId", ORDER_ID), "required", List.of("orderId")));
+
+    public static final ToolSpec REQUEST_REFUND = new ToolSpec("request_refund",
+            "Ask for a refund of ONE of the customer's delivered orders. Use it when the customer asks for their "
+                    + "money back for a specific order. The amount is calculated by the shop, not by you; small refunds "
+                    + "for recent deliveries are approved at once, others are reviewed by a person.",
+            Map.of("type", "object", "properties", Map.of("orderId", ORDER_ID,
+                    "reason", Map.of("type", "string",
+                            "description", "One sentence: why the customer wants the refund, in their words.")),
+                    "required", List.of("orderId", "reason")));
+
+    public static final List<ToolSpec> ALL = List.of(GET_ORDER_STATUS, LIST_ORDERS, CANCEL_ORDER, REQUEST_REFUND);
+
+    private OrderToolSpecs() {
+    }
+}
